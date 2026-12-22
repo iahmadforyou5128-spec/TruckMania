@@ -1,4 +1,4 @@
-require('dotenv').config();
+const { initDb } = require('./db/init');
 const express = require('express');
 const cors = require('cors');
 const cookieParser = require('cookie-parser');
@@ -10,8 +10,6 @@ const fleetRoutes = require('./routes/fleetRoutes');
 const enrollmentRoutes = require('./routes/enrollmentRoutes');
 const driverRoutes = require('./routes/driverRoutes');
 const adminRoutes = require('./routes/adminRoutes');
-
-const { initDb } = require('./db/init');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -63,6 +61,10 @@ app.use((err, _req, res, _next) => {
 initDb()
   .then(() => app.listen(PORT, () => console.log(`TruckMania API running on http://localhost:${PORT}`)))
   .catch((err) => {
-    console.error('Database setup failed. Check backend/.env and that PostgreSQL is running:', err.message);
+    const causes = err.errors?.length ? err.errors : [err];
+    for (const cause of causes) {
+      const message = (cause.message || cause.name).replace(/postgres(?:ql)?:\/\/\S+/gi, '[redacted]');
+      console.error('Database setup failed:', cause.code || '', message);
+    }
     process.exit(1);
   });

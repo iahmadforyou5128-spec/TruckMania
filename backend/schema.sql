@@ -1,17 +1,5 @@
 BEGIN;
 
-DROP TABLE IF EXISTS
-  notifications,
-  driver_enrollments,
-  truck_maintenance_logs,
-  truck_photos,
-  shipment_assignments,
-  shipments,
-  trucks,
-  companies,
-  users
-CASCADE;
-
 CREATE TABLE companies (
   id BIGSERIAL PRIMARY KEY,
   name TEXT NOT NULL,
