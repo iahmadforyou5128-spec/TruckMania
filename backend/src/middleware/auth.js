@@ -1,7 +1,7 @@
 const jwt = require('jsonwebtoken');
 const pool = require('../config/db');
 
-const JWT_SECRET = process.env.JWT_SECRET || 'dev-secret-change-me';
+const JWT_SECRET = require('../config/jwt');
 
 async function requireAuth(req, res, next) {
   try {
@@ -9,7 +9,7 @@ async function requireAuth(req, res, next) {
     const bearerToken = authHeader.startsWith('Bearer ')
       ? authHeader.slice(7).trim()
       : null;
-    const token = bearerToken || req.cookies?.tm_token || req.cookies?.token || null;
+    const token = bearerToken || req.cookies?.tm_token || req.cookies?.token;
 
     if (!token) {
       return res.status(401).json({ error: 'Authentication required' });

@@ -1,21 +1,16 @@
 import { useEffect, useState } from 'react';
-import { api } from './lib/api.js';
+import { useAuth } from './context/useAuth.js';
 import PublicSite from './pages/PublicSite.jsx';
 import Workspace from './pages/Workspace.jsx';
 import InfoPage from './pages/InfoPage.jsx';
 import AuthModal from './components/modals/AuthModal.jsx';
 
 export default function App() {
-  const [user, setUser] = useState(undefined);
+  const { user, loading, setSession, logout } = useAuth();
   const [authOpen, setAuthOpen] = useState(false);
   const [authMode, setAuthMode] = useState('login');
   const [active, setActive] = useState('overview');
 
-  useEffect(() => {
-    api('/auth/me')
-      .then((data) => setUser(data.user))
-      .catch(() => setUser(null));
-  }, []);
   const [hash, setHash] = useState(window.location.hash);
 
   useEffect(() => {
@@ -40,21 +35,14 @@ export default function App() {
     setAuthOpen(true);
   };
 
-  const login = (nextUser) => {
-    setUser(nextUser);
+  const login = (nextUser, token) => {
+    setSession(nextUser, token);
     window.location.hash = '';
     setAuthOpen(false);
     setActive('overview');
   };
 
-  const logout = async () => {
-    await api('/auth/logout', { method: 'POST' }).catch(() => {});
-    localStorage.removeItem('tm_token');
-    setUser(null);
-    setActive('overview');
-  };
-
-  if (user === undefined) {
+  if (loading) {
     return (
       <div className="loading-screen">
         <div className="brand-mark">
@@ -76,7 +64,7 @@ export default function App() {
         active={active}
         setActive={setActive}
         onLogout={logout}
-        onUserChange={setUser}
+        onUserChange={setSession}
       />
     );
   }
@@ -88,12 +76,12 @@ export default function App() {
       ) : (
         <PublicSite onAuth={openAuth} signedIn={!!user} />
       )}
-      <AuthModal
+      {authOpen && <AuthModal
         mode={authMode}
         open={authOpen}
         onClose={() => setAuthOpen(false)}
         onLogin={login}
-      />
+      />}
     </>
   );
 }

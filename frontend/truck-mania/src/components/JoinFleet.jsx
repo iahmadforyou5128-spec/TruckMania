@@ -5,7 +5,7 @@ export default function JoinFleet() {
   const [fleets, setFleets] = useState([]);
   const [id, setId] = useState('');
   const [message, setMessage] = useState('');
-  useEffect(() => { api('/fleets').then((d) => setFleets(d.fleets)).catch(() => {}); }, []);
+  useEffect(() => { api('/fleets').then((d) => setFleets(d.fleets)).catch((e) => setMessage(e.message)); }, []);
 
   const send = () => api('/enrollments/choice', { method: 'POST', body: JSON.stringify({ choice: 'fleet_company', targetCompanyId: id }) })
     .then(() => setMessage('Request sent. The fleet owner must approve it.'))

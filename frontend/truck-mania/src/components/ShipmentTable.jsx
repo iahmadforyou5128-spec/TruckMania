@@ -7,7 +7,6 @@ import EmptyState from './EmptyState.jsx';
 
 export default function ShipmentTable({
   shipments,
-  user,
   compact = false,
   onRefresh,
   emptyLabel = 'No shipments yet.',

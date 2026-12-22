@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowUpRight, CircleAlert, CircleDot, X } from 'lucide-react';
+import { ArrowUpRight, CircleAlert, X } from 'lucide-react';
 import { api } from '../../lib/api.js';
 import Brand from '../Brand.jsx';
 
@@ -27,17 +27,10 @@ export default function AuthModal({
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (open) {
-      setMode(initialMode);
-      setError('');
-    }
-  }, [open, initialMode]);
-
-  useEffect(() => {
     if (mode === 'signup') {
       api('/fleets')
         .then((data) => setFleets(data.fleets || []))
-        .catch(() => {});
+        .catch((error) => setError(error.message));
     }
   }, [mode]);
 
@@ -77,10 +70,7 @@ export default function AuthModal({
               }),
             });
 
-      if (data.token) {
-        localStorage.setItem('tm_token', data.token);
-      }
-      onLogin(data.user, data.message);
+      onLogin(data.user, data.token);
     } catch (submissionError) {
       setError(submissionError.message);
     } finally {

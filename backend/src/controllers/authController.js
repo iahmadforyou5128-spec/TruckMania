@@ -1,5 +1,6 @@
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
+const JWT_SECRET = require('../config/jwt');
 const pool = require('../config/db');
 
 const { toUser } = require('../utils/user');
@@ -9,7 +10,7 @@ const ALLOWED_SIGNUP_ROLES = ['shipper', 'fleet_company', 'dispatcher', 'driver'
 function signToken(user) {
   return jwt.sign(
     { id: user.id, role: user.role, company_id: user.company_id },
-    process.env.JWT_SECRET || 'dev-secret-change-me',
+    JWT_SECRET,
     { expiresIn: '7d' }
   );
 }

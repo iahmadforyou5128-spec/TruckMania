@@ -20,25 +20,26 @@ export function useWorkspaceData(user) {
       if (tabsFor(user).includes('fleet')) {
         requests.push(api('/fleet/summary'));
       }
-      const results = await Promise.all(requests);
-      setData({
-        shipments: results[0].shipments,
-        notifications: results[1].notifications,
-        fleet: results[2]?.fleet || null,
-        drivers: results[2]?.drivers || [],
-        trucks: results[2]?.trucks || [],
-        maintenance: results[2]?.maintenance || [],
-      });
+      // Keep successful sections and previous data if another endpoint fails.
+      const results = await Promise.allSettled(requests);
+      const updates = {};
+      for (const result of results) {
+        if (result.status === 'fulfilled') Object.assign(updates, result.value);
+        else console.error(result.reason);
+      }
+      setData((previous) => ({ ...previous, ...updates }));
     } catch (error) {
       console.error(error);
     } finally {
       setBusy(false);
     }
-  }, [user.role, user.driverMode]);
+  }, [user]);
 
   useEffect(() => {
-    refresh();
-  }, [user.id, refresh]);
+    let current = true;
+    queueMicrotask(() => { if (current) refresh(); });
+    return () => { current = false; };
+  }, [refresh]);
 
   return { ...data, busy, refresh };
 }

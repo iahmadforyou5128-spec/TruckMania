@@ -14,9 +14,30 @@ const adminRoutes = require('./routes/adminRoutes');
 const app = express();
 const PORT = process.env.PORT || 5000;
 
-app.use(cors({ origin: true, credentials: true }));
+const origins = [
+  'https://truckmania.onrender.com',
+  'http://localhost:5173', 'http://127.0.0.1:5173',
+  'http://localhost:4173', 'http://127.0.0.1:4173',
+];
+app.use(cors({
+  origin: origins,
+  credentials: true,
+  allowedHeaders: ['Content-Type', 'Authorization'],
+  methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+}));
 app.use(express.json());
 app.use(cookieParser());
+
+// Legacy cookie clients must prove the browser sent the request from a trusted site.
+// The React client uses explicit bearer tokens, even if third-party cookies are blocked.
+app.use('/api', (req, res, next) => {
+  const cookie = req.cookies.tm_token || req.cookies.token;
+  if (cookie && !['GET', 'HEAD', 'OPTIONS'].includes(req.method) &&
+      !origins.includes(req.get('Origin'))) {
+    return res.status(403).json({ error: 'Untrusted request origin' });
+  }
+  next();
+});
 
 function toSnakeCase(key) {
   return key.replace(/([A-Z])/g, '_$1').toLowerCase();
@@ -54,11 +75,14 @@ app.use('/api', (_req, res) => {
 });
 
 app.use((err, _req, res, _next) => {
-  console.error(err);
-  res.status(err.status || 500).json({ error: err.message || 'Internal server error' });
+  const status = err.status || 500;
+  console.error('API request failed', status, err.code || err.name);
+  res.status(status).json({ error: status === 400 ? 'Invalid request' : 'Request failed' });
 });
 
-initDb()
+module.exports = app;
+
+if (require.main === module) initDb()
   .then(() => app.listen(PORT, () => console.log(`TruckMania API running on http://localhost:${PORT}`)))
   .catch((err) => {
     const causes = err.errors?.length ? err.errors : [err];

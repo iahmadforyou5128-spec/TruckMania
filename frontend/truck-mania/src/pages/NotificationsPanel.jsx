@@ -1,4 +1,4 @@
-import { ArrowUpRight, Bell, Check, CircleDot } from 'lucide-react';
+import { Bell, Check, CircleDot } from 'lucide-react';
 import PageHeading from '../components/PageHeading.jsx';
 import EmptyState from '../components/EmptyState.jsx';
 import { useWorkspaceData } from '../hooks/useWorkspaceData.js';
@@ -9,17 +9,17 @@ export default function NotificationsPanel({ user }) {
   const data = useWorkspaceData(user);
 
   const markRead = async (id) => {
-    await api(`/notifications/${id}/read`, { method: 'PATCH' });
-    data.refresh();
+    const ids = id ? [id] : data.notifications.filter((n) => !n.read).map((n) => n.id);
+    try {
+      await Promise.all(ids.map((key) => api(`/notifications/${key}/read`, { method: 'PATCH' })));
+    } catch (error) {
+      window.alert(error.message);
+    } finally {
+      data.refresh();
+    }
   };
 
-  const markAllRead = async () => {
-    const unread = data.notifications.filter((n) => !n.read);
-    await Promise.all(
-      unread.map((n) => api(`/notifications/${n.id}/read`, { method: 'PATCH' })),
-    );
-    data.refresh();
-  };
+  const markAllRead = () => markRead();
 
   return (
     <>

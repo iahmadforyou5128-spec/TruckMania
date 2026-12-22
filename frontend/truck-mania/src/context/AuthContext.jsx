@@ -1,24 +1,20 @@
-import { createContext, useCallback, useContext, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
+import { AuthContext } from './useAuth.js';
 import { api } from '../lib/api.js';
-
-const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(() => !!localStorage.getItem('tm_token'));
 
   const refreshMe = useCallback(async () => {
     const token = localStorage.getItem('tm_token');
-    if (!token) {
-      setUser(null);
-      setLoading(false);
-      return;
-    }
     try {
-      const data = await api('/auth/me');
-      setUser(data.user || null);
-    } catch {
-      localStorage.removeItem('tm_token');
+      const data = token ? await api('/auth/me') : null;
+      if (localStorage.getItem('tm_token') === token) setUser(data?.user || null);
+    } catch (error) {
+      if (localStorage.getItem('tm_token') !== token) return;
+      if (error.status === 401) localStorage.removeItem('tm_token');
+      else console.warn(error.message);
       setUser(null);
     } finally {
       setLoading(false);
@@ -26,7 +22,9 @@ export function AuthProvider({ children }) {
   }, []);
 
   useEffect(() => {
-    refreshMe();
+    let current = true;
+    queueMicrotask(() => { if (current) refreshMe(); });
+    return () => { current = false; };
   }, [refreshMe]);
 
   const setSession = useCallback((nextUser, token) => {
@@ -37,6 +35,7 @@ export function AuthProvider({ children }) {
   }, []);
 
   const logout = useCallback(() => {
+    api('/auth/logout', { method: 'POST' }).catch((error) => console.warn(error.message));
     localStorage.removeItem('tm_token');
     setUser(null);
   }, []);
@@ -46,8 +45,4 @@ export function AuthProvider({ children }) {
       {children}
     </AuthContext.Provider>
   );
-}
-
-export function useAuth() {
-  return useContext(AuthContext);
 }

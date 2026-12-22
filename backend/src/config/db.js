@@ -2,7 +2,7 @@ const { Pool } = require('pg');
 require('dotenv').config();
 
 const connectionString = process.env.DATABASE_URL?.trim();
-if (process.env.RENDER && !connectionString && !process.env.DB_HOST && !process.env.PGHOST) {
+if (process.env.RENDER && !connectionString) {
   throw new Error('Set DATABASE_URL to the Neon PostgreSQL connection string in Render Environment.');
 }
 
@@ -16,7 +16,7 @@ const pool = new Pool(connectionString ? { connectionString } : {
 });
 
 pool.on('error', (err) => {
-  console.error('Unexpected PostgreSQL error:', err);
+  console.error('Unexpected PostgreSQL error:', err.code || err.name);
 });
 
 module.exports = pool;

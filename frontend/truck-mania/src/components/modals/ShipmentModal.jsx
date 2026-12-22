@@ -25,7 +25,7 @@ export default function ShipmentModal({
     if (open) {
       api('/fleets')
         .then((data) => setFleets(data.fleets || []))
-        .catch(() => {});
+        .catch((error) => setError(error.message));
     }
   }, [open]);
 
